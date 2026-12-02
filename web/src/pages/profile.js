@@ -1,5 +1,5 @@
 import { CONFIG, session, loadProfile, loadAllBounties, loadBounty, escrowR, escrowW, profilesW, sendTx, refreshProfile, bust, fmtAmt, checksum, addrUrl, short } from "../chain.js";
-import { esc, $, avatar, roleNames, safeUrl, fmtDate, walletPicker, notifier, toastError, emptyBlock, toast } from "../ui.js";
+import { esc, $, avatar, roleNames, safeUrl, imgSrc, compressAvatar, fmtDate, walletPicker, notifier, toastError, emptyBlock, toast } from "../ui.js";
 
 const ROLES = [
   [1, "Sponsor", "Fund bounties, name judges, and design the payout."],
@@ -123,9 +123,17 @@ function drawEditor(view, profile, first) {
         <div class="fs">
           <div class="fs-h"><div class="n">02</div><div class="t"><b>Public details</b><small>What sponsors, judges and other earners see.</small></div></div>
           <div class="fs-b">
-            <div style="display:grid;grid-template-columns:96px 1fr;gap:18px;align-items:center">
+            <div class="upload" id="drop">
               <div id="pv">${avatar(session.address, f)}</div>
-              <label class="field"><span>Avatar image URL <em>optional, shown in black and white</em></span><input class="input mono" id="f-avatar" value="${esc(f.avatar)}" placeholder="https:// (leave empty for a generated mark)"></label>
+              <div style="display:grid;gap:8px;min-width:0">
+                <span class="label">Profile image <em class="faint" style="text-transform:none;letter-spacing:0;font-style:normal">optional</em></span>
+                <p class="hint" style="margin:0">Drop an image here or upload one. It is cropped square, turned black and white and stored on X Layer with your profile, a few KB in size.</p>
+                <div style="display:flex;gap:8px;flex-wrap:wrap">
+                  <label class="btn ghost sm" style="cursor:pointer">Upload image<input type="file" id="f-file" accept="image/png,image/jpeg,image/webp" hidden></label>
+                  <button class="btn ghost sm" id="f-clear" type="button" ${f.avatar ? "" : "disabled"}>Remove</button>
+                  <span class="mono faint" id="f-size" style="font-size:11px;align-self:center">${f.avatar && f.avatar.startsWith("data:") ? `${(f.avatar.length / 1024).toFixed(1)} KB on chain` : ""}</span>
+                </div>
+              </div>
             </div>
             <label class="field"><span>Display name <em id="c-name">${f.name.length} / 48</em></span><input class="input" id="f-name" maxlength="48" value="${esc(f.name)}" placeholder="Your name or studio"></label>
             <label class="field"><span>Bio <em id="c-bio">${f.bio.length} / 600</em></span><textarea class="textarea" id="f-bio" maxlength="600" placeholder="What you build, write or design. What kind of bounties you run or enter.">${esc(f.bio)}</textarea></label>
@@ -139,8 +147,25 @@ function drawEditor(view, profile, first) {
         </div>
       </div>
     </div>`;
-  $("#pv .av").style.cssText = "width:96px;height:96px";
-  $("#f-avatar").addEventListener("input", (e) => { f.avatar = e.target.value; $("#pv").innerHTML = avatar(session.address, { avatar: safeUrl(f.avatar) ? f.avatar : "" }); $("#pv .av").style.cssText = "width:96px;height:96px"; });
+  const paintPv = () => {
+    $("#pv").innerHTML = avatar(session.address, { avatar: f.avatar });
+    $("#pv .av").style.cssText = "width:96px;height:96px;border-radius:22px";
+    $("#f-clear").disabled = !f.avatar;
+    $("#f-size").textContent = f.avatar && f.avatar.startsWith("data:") ? `${(f.avatar.length / 1024).toFixed(1)} KB on chain` : "";
+  };
+  paintPv();
+  const take = async (file) => {
+    $("#f-size").textContent = "processing…";
+    try { f.avatar = await compressAvatar(file); $("#f-err").innerHTML = ""; }
+    catch (e) { $("#f-err").innerHTML = `<div class="err">${esc(e.message)}</div>`; }
+    paintPv();
+  };
+  $("#f-file").addEventListener("change", (e) => { const file = e.target.files?.[0]; if (file) take(file); e.target.value = ""; });
+  $("#f-clear").addEventListener("click", () => { f.avatar = ""; paintPv(); });
+  const drop = $("#drop");
+  ["dragenter", "dragover"].forEach((t) => drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.add("over"); }));
+  ["dragleave", "drop"].forEach((t) => drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.remove("over"); }));
+  drop.addEventListener("drop", (e) => { const file = e.dataTransfer?.files?.[0]; if (file) take(file); });
   $("#f-name").addEventListener("input", (e) => { $("#c-name").textContent = `${e.target.value.length} / 48`; });
   $("#f-bio").addEventListener("input", (e) => { $("#c-bio").textContent = `${e.target.value.length} / 600`; });
   $("#cancel")?.addEventListener("click", (e) => { e.preventDefault(); renderProfile(view, null); });
@@ -148,12 +173,13 @@ function drawEditor(view, profile, first) {
     const role = Number(document.querySelector('input[name="role"]:checked')?.value || 0);
     const name = $("#f-name").value.trim();
     const bio = $("#f-bio").value.trim();
-    const av = $("#f-avatar").value.trim();
+    const av = f.avatar || "";
     const links = $("#f-links").value.split(/\s+/).map(safeUrl).filter(Boolean).join("\n");
     const errs = [];
     if (!role) errs.push("Pick a role.");
     if (!name) errs.push("Add a display name.");
-    if (av && !safeUrl(av)) errs.push("The avatar must be a full https:// link.");
+    if (av && !imgSrc(av)) errs.push("That image could not be read. Upload it again.");
+    if (av.length > 16000) errs.push("The image is too large. Upload a smaller one.");
     if (new TextEncoder().encode(name).length > 48) errs.push("The name is too long.");
     if (new TextEncoder().encode(bio).length > 600) errs.push("The bio is too long.");
     if (errs.length) { $("#f-err").innerHTML = errs.map((e) => `<div class="err">${esc(e)}</div>`).join(""); return; }

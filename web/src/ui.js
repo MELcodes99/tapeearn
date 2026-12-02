@@ -28,8 +28,11 @@ export function identicon(address = "") {
   return `<svg viewBox="0 0 64 64" fill="#0b0b0b"><rect width="64" height="64" fill="#fff"/>${cells}</svg>`;
 }
 
+const DATA_IMG = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/;
+export const imgSrc = (v) => (!v ? null : DATA_IMG.test(v) ? v : safeUrl(v));
+
 export function avatar(address, profile, cls = "") {
-  const url = profile?.avatar ? safeUrl(profile.avatar) : null;
+  const url = profile?.avatar ? imgSrc(profile.avatar) : null;
   const inner = url ? `<img src="${esc(url)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.replaceWith(document.createRange().createContextualFragment(this.dataset.f))" data-f="${esc(identicon(address))}">` : identicon(address);
   return `<span class="av ${cls}">${inner}</span>`;
 }
@@ -151,3 +154,26 @@ document.addEventListener("pointermove", (e) => {
   el.style.setProperty("--mx", `${e.clientX - r.left}px`);
   el.style.setProperty("--my", `${e.clientY - r.top}px`);
 }, { passive: true });
+
+/** Square-crops, shrinks and greyscales an image file into a small data URL that fits on chain. */
+export async function compressAvatar(file, maxBytes = 15500) {
+  if (!file || !/^image\//.test(file.type)) throw new Error("Choose an image file (PNG, JPG or WebP).");
+  if (file.size > 15 * 1024 * 1024) throw new Error("That image is over 15 MB. Pick a smaller one.");
+  const bmp = await createImageBitmap(file);
+  const side = Math.min(bmp.width, bmp.height);
+  const sx = (bmp.width - side) / 2, sy = (bmp.height - side) / 2;
+  for (const size of [160, 128, 96, 72]) {
+    const c = document.createElement("canvas");
+    c.width = c.height = size;
+    const ctx = c.getContext("2d");
+    ctx.filter = "grayscale(1) contrast(1.06)";
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(bmp, sx, sy, side, side, 0, 0, size, size);
+    for (const q of [0.82, 0.7, 0.58, 0.46, 0.36]) {
+      let out = c.toDataURL("image/webp", q);
+      if (!out.startsWith("data:image/webp")) out = c.toDataURL("image/jpeg", q);
+      if (out.length <= maxBytes) return out;
+    }
+  }
+  throw new Error("Could not make that image small enough. Try a simpler picture.");
+}

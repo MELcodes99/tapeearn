@@ -43,6 +43,20 @@ contract TapeEarnProfilesTest is Test {
         assertEq(m.length, 2);
     }
 
+    function test_onChainImageAvatar() public {
+        bytes memory img = new bytes(12_000);
+        for (uint256 i; i < img.length; ++i) img[i] = "A";
+        string memory avatar = string.concat("data:image/webp;base64,", string(img));
+        vm.prank(alice);
+        profiles.setProfile("Alice", "", avatar, "", 2);
+        assertEq(bytes(profiles.getProfile(alice).avatar).length, bytes(avatar).length);
+
+        bytes memory huge = new bytes(16_001);
+        vm.prank(bob);
+        vm.expectRevert(TapeEarnProfiles.TooLong.selector);
+        profiles.setProfile("Bob", "", string(huge), "", 1);
+    }
+
     function test_validation() public {
         vm.startPrank(alice);
         vm.expectRevert(TapeEarnProfiles.BadRole.selector);

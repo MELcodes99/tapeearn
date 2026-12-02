@@ -47,7 +47,7 @@ export function renderDocs(view, section) {
   <tr><th>Field</th><th>Limit</th><th>Notes</th></tr>
   <tr><td>Display name</td><td>48 bytes</td><td>Required.</td></tr>
   <tr><td>Bio</td><td>600 bytes</td><td>Plain text.</td></tr>
-  <tr><td>Avatar</td><td>300 bytes</td><td>An https link to an image. Shown in black and white. Leave it empty for a mark generated from your address.</td></tr>
+  <tr><td>Image</td><td>16,000 bytes</td><td>Uploaded from your device, cropped square, converted to black and white and compressed in your browser, then stored on chain with your profile. Leave it empty for a mark generated from your address.</td></tr>
   <tr><td>Links</td><td>600 bytes</td><td>One URL per line.</td></tr>
 </table>
 <p>Profiles live in the profiles contract on X Layer. Only the wallet that owns a profile can write to it. Saving costs a small amount of gas.</p>

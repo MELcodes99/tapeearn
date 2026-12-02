@@ -10,13 +10,13 @@ contract TapeEarnProfiles {
 
     uint256 public constant MAX_NAME = 48;
     uint256 public constant MAX_BIO = 600;
-    uint256 public constant MAX_AVATAR = 300;
+    uint256 public constant MAX_AVATAR = 16_000; // fits a small on-chain image (data:image/webp;base64,...)
     uint256 public constant MAX_LINKS = 600;
 
     struct Profile {
         string name;
         string bio;
-        string avatar; // image URL, empty for a generated avatar
+        string avatar; // data:image/... uploaded image or an https URL, empty for a generated mark
         string links;  // newline-separated URLs
         uint8 role;
         uint64 createdAt;
