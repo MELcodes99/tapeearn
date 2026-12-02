@@ -4,6 +4,8 @@
 
 Built for the OKX X Layer **TapeOut Accelerate** hackathon.
 
+**Live app:** https://tapeearn.onrender.com
+
 ## Submission values
 
 | Item | Value |
