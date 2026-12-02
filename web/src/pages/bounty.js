@@ -267,5 +267,23 @@ export async function renderBounty(view, id) {
 
   const onS = async () => { try { await load(); draw(); } catch {} };
   window.addEventListener("te:session", onS);
-  return () => window.removeEventListener("te:session", onS);
+
+  // Keep the page live: re-read at each deadline, and poll for new entries and votes.
+  const busy = () => document.activeElement?.matches?.("input, textarea") || ranking.length > 0;
+  const refresh = async () => {
+    if (busy()) return;
+    try {
+      const before = JSON.stringify([b.phase, b.entries.length, b.votesCast, b.outcome, b.outputs]);
+      await load(true);
+      if (JSON.stringify([b.phase, b.entries.length, b.votesCast, b.outcome, b.outputs]) !== before) draw();
+    } catch {}
+  };
+  const timers = [];
+  const now = Date.now() / 1000;
+  [b.submissionDeadline, b.judgingDeadline].forEach((t) => {
+    const ms = (t - now + 2) * 1000;
+    if (ms > 0 && ms < 2 ** 31 - 1) timers.push(setTimeout(refresh, ms));
+  });
+  const poll = setInterval(refresh, 20000);
+  return () => { window.removeEventListener("te:session", onS); timers.forEach(clearTimeout); clearInterval(poll); };
 }
