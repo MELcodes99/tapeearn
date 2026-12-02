@@ -1,0 +1,153 @@
+import { keccak256, toUtf8Bytes } from "ethers";
+import { CONFIG, txUrl, short, injected, connect, explainError } from "./chain.js";
+
+export const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+export const $ = (sel, root = document) => root.querySelector(sel);
+export const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
+
+export const safeUrl = (u) => {
+  try { const x = new URL(String(u).trim()); return x.protocol === "https:" || x.protocol === "http:" || x.protocol === "ipfs:" ? x.href : null; } catch { return null; }
+};
+
+// The TapeEarn mark: lowercase t with a double crossbar.
+export const LOGO = `<svg viewBox="0 0 64 64" aria-hidden="true" fill="currentColor"><path d="M26 6h10v38c0 5 2.5 7.5 7.5 7.5H50V60c-2.6.9-6 1.3-9 1.3C31.5 61.3 26 56 26 46.5z"/><rect x="13" y="18" width="38" height="7"/><rect x="13" y="29" width="38" height="7"/></svg>`;
+export const brandMark = () => `<span class="mark">${LOGO}</span>`;
+
+/** Symmetric 5x5 black and white identicon from the address. */
+export function identicon(address = "") {
+  const h = keccak256(toUtf8Bytes((address || "0x").toLowerCase())).slice(2);
+  let cells = "";
+  for (let y = 0; y < 5; y++) {
+    for (let x = 0; x < 3; x++) {
+      const on = parseInt(h[y * 3 + x], 16) % 2 === 0;
+      if (!on) continue;
+      cells += `<rect x="${x * 10 + 7}" y="${y * 10 + 7}" width="10" height="10"/>`;
+      if (x < 2) cells += `<rect x="${(4 - x) * 10 + 7}" y="${y * 10 + 7}" width="10" height="10"/>`;
+    }
+  }
+  return `<svg viewBox="0 0 64 64" fill="#0b0b0b"><rect width="64" height="64" fill="#fff"/>${cells}</svg>`;
+}
+
+export function avatar(address, profile, cls = "") {
+  const url = profile?.avatar ? safeUrl(profile.avatar) : null;
+  const inner = url ? `<img src="${esc(url)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.replaceWith(document.createRange().createContextualFragment(this.dataset.f))" data-f="${esc(identicon(address))}">` : identicon(address);
+  return `<span class="av ${cls}">${inner}</span>`;
+}
+
+export const displayName = (address, profile) => (profile?.name ? esc(profile.name) : `<span class="mono">${short(address)}</span>`);
+export const roleNames = (r) => ({ 1: ["Sponsor"], 2: ["Earner"], 3: ["Sponsor", "Earner"] }[r] || []);
+
+// ------------------------------------------------------------ time
+
+export function fmtDate(ts) {
+  const d = new Date(ts * 1000);
+  return d.toLocaleString("en-GB", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+}
+export function rel(ts, now = Date.now() / 1000) {
+  let s = Math.round(ts - now);
+  const past = s < 0;
+  s = Math.abs(s);
+  const d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60);
+  const txt = d ? `${d}d ${h}h` : h ? `${h}h ${m}m` : m ? `${m}m` : `${s}s`;
+  return past ? `${txt} ago` : `in ${txt}`;
+}
+
+// ------------------------------------------------------------ toasts
+
+const box = () => $(".toasts") || document.body.appendChild(Object.assign(document.createElement("div"), { className: "toasts" }));
+const live = new Map();
+
+export function toast({ kind = "info", label = "", text = "", hash, key, light } = {}) {
+  const k = key || label || Math.random().toString(36);
+  let el = live.get(k);
+  if (!el) {
+    el = document.createElement("div");
+    box().appendChild(el);
+    live.set(k, el);
+  }
+  el.className = `toast ${light ? "light" : ""}`;
+  el.innerHTML = `<span class="label">${kind === "pending" ? '<span class="spin"></span> ' : ""}${esc(label)}</span><span>${esc(text)}</span>${hash ? `<a href="${txUrl(hash)}" target="_blank" rel="noopener">${short(hash)} on OKLink</a>` : ""}`;
+  if (kind !== "pending") {
+    setTimeout(() => { el.remove(); live.delete(k); }, kind === "error" ? 9000 : 6000);
+  }
+  return el;
+}
+export const notifier = (key) => (o) => toast({ ...o, key });
+export const toastError = (label, e, key) => toast({ kind: "error", label, text: explainError(e), key, light: true });
+
+// ------------------------------------------------------------ modal
+
+export function modal(html, onMount) {
+  const bg = document.createElement("div");
+  bg.className = "modal-bg";
+  bg.innerHTML = `<div class="modal ticks">${html}</div>`;
+  const close = () => { bg.remove(); document.removeEventListener("keydown", onKey); };
+  const onKey = (e) => e.key === "Escape" && close();
+  bg.addEventListener("click", (e) => { if (e.target === bg || e.target.closest("[data-close]")) close(); });
+  document.addEventListener("keydown", onKey);
+  document.body.appendChild(bg);
+  onMount?.(bg, close);
+  return close;
+}
+
+export function walletPicker() {
+  return new Promise((resolve) => {
+    const ws = injected();
+    const opts = ws.length
+      ? ws.map((w) => `<button class="wallet-opt" data-w="${w.id}"><span><b>${esc(w.name)}</b><small>Detected in this browser</small></span><span class="arrow"></span></button>`).join("")
+      : `<div class="err">No wallet detected. Install OKX Wallet or MetaMask, then reload this page.</div>`;
+    modal(`
+      <div class="panel-h"><span class="label">Sign in with your wallet</span><button class="icon-btn" data-close>×</button></div>
+      <div class="panel-b">
+        <p class="muted" style="margin:0">Your wallet is your account. Bounties, entries, votes and payouts all belong to the address you connect. TapeEarn never sees your keys.</p>
+        ${opts}
+        <p class="hint" style="margin:0">Network: ${CONFIG.chainName} (chain ${CONFIG.chainId}). You will be asked to switch if needed.</p>
+      </div>`, (root, close) => {
+      root.querySelectorAll("[data-w]").forEach((b) => b.addEventListener("click", async () => {
+        b.disabled = true;
+        try { await connect(b.dataset.w); close(); resolve(true); }
+        catch (e) { b.disabled = false; toastError("Wallet", e); }
+      }));
+      root.addEventListener("click", (e) => { if (e.target === root || e.target.closest("[data-close]")) resolve(false); });
+    });
+  });
+}
+
+export const emptyBlock = (title, body, cta = "") => `
+  <div class="empty ticks">
+    <div class="glyph">${LOGO}</div>
+    <h3 class="h-m">${title}</h3>
+    <p>${body}</p>
+    ${cta}
+  </div>`;
+
+// ------------------------------------------------------------ motion helpers
+
+export function countTo(el, target, dp = 0, ms = 1100) {
+  if (!el) return;
+  const t0 = performance.now();
+  const fmt = (v) => v.toLocaleString("en-US", { minimumFractionDigits: dp, maximumFractionDigits: dp });
+  const step = (t) => {
+    const k = Math.min(1, (t - t0) / ms);
+    const e = 1 - Math.pow(1 - k, 3);
+    el.textContent = fmt(target * e);
+    if (k < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+
+let io = null;
+export function enhance(root = document) {
+  if (!io) {
+    io = new IntersectionObserver((entries) => entries.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { threshold: 0.12, rootMargin: "0px 0px -40px 0px" });
+  }
+  root.querySelectorAll(".reveal:not(.in)").forEach((el) => io.observe(el));
+}
+
+document.addEventListener("pointermove", (e) => {
+  const el = e.target.closest?.(".lit");
+  if (!el) return;
+  const r = el.getBoundingClientRect();
+  el.style.setProperty("--mx", `${e.clientX - r.left}px`);
+  el.style.setProperty("--my", `${e.clientY - r.top}px`);
+}, { passive: true });

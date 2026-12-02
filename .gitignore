@@ -1,0 +1,9 @@
+out/
+cache/
+broadcast/
+lib/
+node_modules/
+web/node_modules/
+web/dist/
+.env
+.DS_Store
