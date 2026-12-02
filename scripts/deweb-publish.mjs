@@ -24,7 +24,7 @@ const FILE = "web/dist/index.html";
 const PATH = "index.html";
 const TYPE = "text/html; charset=utf-8";
 const CHUNK = 24000;
-const MONTHS = 12;
+const MONTHS = 120; // the maximum; the X Layer name fee is currently 0
 const SEND = process.argv.includes("--send");
 
 const cast = (args, env) => execFileSync("cast", args, { encoding: "utf8", env: { ...process.env, ...env }, maxBuffer: 64 * 1024 * 1024 }).trim();
