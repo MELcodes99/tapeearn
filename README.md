@@ -21,7 +21,7 @@ Built for the OKX X Layer **TapeOut Accelerate** hackathon.
 | TapeEarn processor, circuits (ERC-721) | `0xDd3F87Ef37e0CA4f04431eB70D8Ecb9227f4e82f` |
 | TapeEarn processor, transistors (ERC-1155) | `0xAA17b4aDaFD48aE50107853ff3f17805DFD2B83F` |
 | TapeEarnEscrow | `0x9334D4ae1eF85cA558395e9332cC78201cA29c2b` |
-| TapeEarnProfiles | `0xb9BDf9bb70c696833510848B57aEc8245444c5A7` |
+| TapeEarnProfiles | `0x46598F87C93fA1630C824DeEd55eC7E67D08a3A8` |
 | Payout token, USDT0 | `0x779Ded0c9e1022225f8E0630b35a9b54bE713736` |
 | TapeOut factory | `0x1f09daefa827f02cbb40967cc91b259763760761` |
 
@@ -30,7 +30,7 @@ Key transactions:
 - Processor created: `0x5eb48c9787e735824935e5a3b39118ae41850e9acdd74d71f08c18b3bb6d5884`
 - Circuit #1 taped out: `0xb1276b5b383fad3ad66e1764e8cef956db274c5c495918499de8f26a0bbd8c11`
 - Escrow deployed: `0xdf39c77143decec8985a65b36eefe3085fa1581816baf617740a7b266c005246`
-- Profiles deployed: `0x09856821e03b56322d7b5456d1eb6cc2922f2d58ae8ffab095803220968005be`
+- Profiles deployed: `0x9e44e427595b4d0f9169ed415acbade075cf78508abece7e5028224fe1d3e832`
 
 ## The problem
 

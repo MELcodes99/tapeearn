@@ -12,7 +12,7 @@ export const CONFIG = {
   netlistHash: "0x7bbb2becbd6d9c5cca90ee57bf2be4459fbac7e1d72407fbebd149c0e6e9a338",
   factory: "0x1f09daefa827f02cbb40967cc91b259763760761",
   escrow: "0x9334D4ae1eF85cA558395e9332cC78201cA29c2b",
-  profiles: "0xb9BDf9bb70c696833510848B57aEc8245444c5A7",
+  profiles: "0x46598F87C93fA1630C824DeEd55eC7E67D08a3A8",
   token: "0x779Ded0c9e1022225f8E0630b35a9b54bE713736",
   tokenSymbol: "USDT0",
   tokenDecimals: 6,
