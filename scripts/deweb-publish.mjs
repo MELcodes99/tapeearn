@@ -46,7 +46,13 @@ const opened = call(OPENER, "isOpened(address,uint256)(bool)", PROCESSOR, CIRCUI
 const fee = BigInt(first(call(OPENER, "FEE()(uint256)")));
 const monthly = BigInt(first(call(BINDING, "monthlyFee()(uint256)")));
 const owner = call(PROCESSOR, "ownerOf(uint256)(address)", CIRCUIT_ID);
-const me = cast(["wallet", "address", "--account", ACCOUNT]);
+const askHidden = (q) => new Promise((res) => {
+  const rl = readline.createInterface({ input: process.stdin, output: process.stdout, terminal: true });
+  rl._writeToOutput = (s) => { if (s.includes(q)) rl.output.write(s); };
+  rl.question(q, (a) => { rl.close(); process.stdout.write("\n"); res(a); });
+});
+const pw = process.env.ETH_PASSWORD ?? await askHidden("Keystore password: ");
+const me = cast(["wallet", "address", "--account", ACCOUNT], { ETH_PASSWORD: pw });
 console.log(`Container  ${container}  ${opened ? "opened" : "NOT opened"}`);
 console.log(`Circuit #${CIRCUIT_ID} holder ${owner}  ${owner.toLowerCase() === me.toLowerCase() ? "(this keystore)" : "(NOT this keystore)"}`);
 console.log(`Open fee   ${Number(fee) / 1e18} OKB   name fee ${Number(monthly) / 1e18} OKB per 30 days`);
@@ -69,12 +75,6 @@ if (!live) plan.push(`bind ${NAME} for ${MONTHS} months (${Number(monthly * BigI
 console.log(`\nPlan:\n  - ${plan.join("\n  - ")}`);
 if (!SEND) { console.log("\nDry run only. Re-run with --send to publish."); process.exit(0); }
 
-const askHidden = (q) => new Promise((res) => {
-  const rl = readline.createInterface({ input: process.stdin, output: process.stdout, terminal: true });
-  rl._writeToOutput = (s) => { if (s.includes(q)) rl.output.write(s); };
-  rl.question(q, (a) => { rl.close(); process.stdout.write("\n"); res(a); });
-});
-const pw = process.env.ETH_PASSWORD ?? await askHidden("Keystore password: ");
 const send = (label, to, sig, args, value) => {
   process.stdout.write(`${label} ... `);
   const a = ["send", to, sig, ...args.map(String), "--account", ACCOUNT, "--rpc-url", RPC, "--json"];
