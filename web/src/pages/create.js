@@ -88,7 +88,7 @@ export function renderCreate(view) {
             <label class="field"><span>Title <em data-c="title">0 / 90</em></span><input class="input" data-k="title" maxlength="90" placeholder="Explainer video for our staking launch"></label>
             <label class="field"><span>One-line summary <em data-c="summary">0 / 160</em></span><input class="input" data-k="summary" maxlength="160" placeholder="60 to 90 seconds, posted on X, covering how staking works"></label>
             <div class="row2">
-              <label class="field"><span>Category</span><select class="select" data-k="category">${["Content", "Development", "Design", "Research", "Community", "Other"].map((c) => `<option>${c}</option>`).join("")}</select></label>
+              <div class="field"><span>Category</span><select class="select" data-k="category">${["Content", "Development", "Design", "Research", "Community", "Other"].map((c) => `<option>${c}</option>`).join("")}</select></div>
               <label class="field"><span>Contact for questions <em>optional</em></span><input class="input" data-k="contact" placeholder="@handle or Discord"></label>
             </div>
             <label class="field"><span>Full brief and judging criteria</span><textarea class="textarea" data-k="details" style="min-height:180px" placeholder="Deliverables, format, what judges will reward, anything that disqualifies an entry."></textarea></label>
@@ -114,7 +114,7 @@ export function renderCreate(view) {
           <div class="fs-b">
             <label class="field"><span>Judge wallets <em>one per line, up to 15</em></span><textarea class="textarea mono" data-k="judges" style="min-height:100px" placeholder="0x..."></textarea></label>
             <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn ghost sm" id="add-me" type="button">Add my wallet as a judge</button></div>
-            <label class="field" style="max-width:260px"><span>Quorum <em>judges who must vote</em></span><select class="select" data-k="quorum" id="quorum"></select></label>
+            <div class="field" style="max-width:260px"><span>Quorum <em>judges who must vote</em></span><select class="select" data-k="quorum" id="quorum"></select></div>
             <p class="hint" style="margin:0">Payout unlocks when every judge has voted, or when judging ends with at least the quorum. If fewer than the quorum vote, the fallback below applies.</p>
           </div>
         </div>
@@ -123,8 +123,8 @@ export function renderCreate(view) {
           <div class="fs-h"><div class="n">04</div><div class="t"><b>Deadlines</b><small>Shown in your local time. Stored on chain as Unix time.</small></div></div>
           <div class="fs-b">
             <div class="row2">
-              <label class="field"><span>Submissions close</span><input class="input mono" type="datetime-local" data-k="sub" value="${s.sub}"></label>
-              <label class="field"><span>Judging ends</span><input class="input mono" type="datetime-local" data-k="jud" value="${s.jud}"></label>
+              <div class="field"><span>Submissions close</span><input class="input mono" type="datetime-local" data-k="sub" value="${s.sub}"></div>
+              <div class="field"><span>Judging ends</span><input class="input mono" type="datetime-local" data-k="jud" value="${s.jud}"></div>
             </div>
           </div>
         </div>
@@ -161,7 +161,7 @@ export function renderCreate(view) {
   const drawSlots = () => {
     const extra = $("#tpl-extra");
     if (s.tpl === "equal") {
-      extra.innerHTML = `<label class="field" style="max-width:200px"><span>Number of slots</span><select class="select" id="eqn">${Array.from({ length: 10 }, (_, i) => `<option ${i + 1 === Number(s.equalN) ? "selected" : ""}>${i + 1}</option>`).join("")}</select></label>`;
+      extra.innerHTML = `<div class="field" style="max-width:200px"><span>Number of slots</span><select class="select" id="eqn">${Array.from({ length: 10 }, (_, i) => `<option ${i + 1 === Number(s.equalN) ? "selected" : ""}>${i + 1}</option>`).join("")}</select></div>`;
       $("#eqn").addEventListener("change", (e) => { s.equalN = Number(e.target.value); drawSlots(); drawSummary(); });
     } else if (s.tpl === "custom") {
       extra.innerHTML = `<div style="display:flex;gap:8px"><button class="btn ghost sm" id="slot-add" type="button" ${s.custom.length >= 10 ? "disabled" : ""}>Add slot</button><button class="btn ghost sm" id="slot-rm" type="button" ${s.custom.length <= 1 ? "disabled" : ""}>Remove last</button></div>`;
@@ -258,14 +258,17 @@ export function renderCreate(view) {
   $$("[data-k]").forEach((el) => {
     const k = el.dataset.k;
     if (k !== "sub" && k !== "jud") el.value = s[k];
-    el.addEventListener("input", () => {
+    const onEdit = () => {
       s[k] = k === "quorum" ? Number(el.value) : el.value;
       const ct = document.querySelector(`[data-c="${k}"]`);
       if (ct) ct.textContent = `${el.value.length} / ${el.maxLength}`;
       if (k === "total") updateAmounts();
       if (k === "judges") drawQuorum();
       drawSummary();
-    });
+    };
+    // some mobile browsers only fire "change" for selects and date pickers
+    el.addEventListener("input", onEdit);
+    el.addEventListener("change", onEdit);
   });
   $("#tpls").addEventListener("change", (e) => { if (e.target.name === "tpl") { s.tpl = e.target.value; drawSlots(); drawSummary(); } });
   $$('input[name="fb"]').forEach((r) => r.addEventListener("change", () => { s.fallbackIsShare = r.value === "1"; drawSummary(); }));

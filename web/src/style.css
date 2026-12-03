@@ -706,3 +706,18 @@ input[type="datetime-local"]::-webkit-calendar-picker-indicator { filter: invert
 .upload.over { border-color: var(--fg); background: rgba(255,255,255,.04); }
 
 .netpill.onchain { color: var(--bg); background: var(--fg); border-color: var(--fg); font-weight: 500; }
+
+/* ============================================================ mobile fixes */
+/* touch screens: native pickers must get the tap, and iOS must not zoom into fields */
+@media (hover: none), (pointer: coarse) {
+  body::before { display: none; }
+  .input, .textarea, .select { font-size: 16px; min-height: 46px; }
+  .input.mono, .textarea.mono { font-size: 16px; }
+  select, input, textarea, button, a, label { touch-action: manipulation; }
+  .lit::before { display: none; }
+}
+input[type="datetime-local"].input { -webkit-appearance: none; appearance: none; min-height: 46px; display: block; }
+@media (max-width: 760px) {
+  .nav { background: #08080a; z-index: 60; box-shadow: 0 30px 60px -20px rgba(0,0,0,.9); }
+  .nav a { font-size: 16px; padding: 12px 12px; }
+}
