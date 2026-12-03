@@ -7,7 +7,9 @@
 //
 // Safe to re-run: it reads what is already on chain and only sends what is missing.
 
-import { readFileSync } from "fs";
+import { readFileSync, writeFileSync, mkdtempSync, rmSync } from "fs";
+import { tmpdir } from "os";
+import { join } from "path";
 import { createHash } from "crypto";
 import { execFileSync } from "child_process";
 import readline from "readline";
@@ -51,8 +53,17 @@ const askHidden = (q) => new Promise((res) => {
   rl._writeToOutput = (s) => { if (s.includes(q)) rl.output.write(s); };
   rl.question(q, (a) => { rl.close(); process.stdout.write("\n"); res(a); });
 });
-const pw = process.env.ETH_PASSWORD ?? await askHidden("Keystore password: ");
-const me = cast(["wallet", "address", "--account", ACCOUNT], { ETH_PASSWORD: pw });
+// Foundry reads ETH_PASSWORD as a path to a file holding the password, so keep it in a private temp file.
+const pwDir = mkdtempSync(join(tmpdir(), "tapeearn-"));
+const pwFile = join(pwDir, "pw");
+writeFileSync(pwFile, (await askHidden("Keystore password: ")).replace(/\r?\n$/, ""), { mode: 0o600 });
+const cleanup = () => { try { rmSync(pwDir, { recursive: true, force: true }); } catch {} };
+process.on("exit", cleanup);
+process.on("SIGINT", () => { cleanup(); process.exit(130); });
+const pw = pwFile;
+let me;
+try { me = cast(["wallet", "address", "--account", ACCOUNT], { ETH_PASSWORD: pw }); }
+catch { console.error("Could not unlock the keystore. Check the password and try again."); process.exit(1); }
 console.log(`Container  ${container}  ${opened ? "opened" : "NOT opened"}`);
 console.log(`Circuit #${CIRCUIT_ID} holder ${owner}  ${owner.toLowerCase() === me.toLowerCase() ? "(this keystore)" : "(NOT this keystore)"}`);
 console.log(`Open fee   ${Number(fee) / 1e18} OKB   name fee ${Number(monthly) / 1e18} OKB per 30 days`);
