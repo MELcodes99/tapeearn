@@ -17,7 +17,12 @@ export const CONFIG = {
   tokenSymbol: "USDT0",
   tokenDecimals: 6,
   feeBps: 250,
+  dewebName: "1.2.474.tape",
+  dewebUrl: "https://1-2-474.tapekit.org/",
+  container: "0x407703376462aE6F4B929B52406757325B69918e",
+  siteRegistry: "0xd6EFb7adCc9c83dC4924Ad56f6a8E4e969b9ADB6",
 };
+export const ON_CHAIN_COPY = /(^|\.)tapekit\.org$/i.test(location.hostname) || location.protocol === "tape:";
 
 export const INPUT_NAMES = ["funded", "deadlinePassed", "quorumMet", "splitValid", "notSettled", "expired", "fallbackIsShare", "hasVotedEntries"];
 export const OUTPUT_NAMES = ["PAY_WINNERS", "REFUND", "SHARE_AMONG_VOTED"];

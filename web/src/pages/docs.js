@@ -6,7 +6,7 @@ const TOC = [
   ["Sponsors", [["create", "Launching a bounty"], ["prizes", "Prize design"], ["judges", "Judges and quorum"], ["deadlines", "Deadlines"], ["fallbacks", "Edge cases"]]],
   ["Earners", [["submit", "Submitting an entry"], ["claim", "Getting paid"]]],
   ["Judges", [["ranking", "Ranking and points"]]],
-  ["Protocol", [["settlement", "How settlement works"], ["circuit", "The circuit"], ["fees", "Fees"], ["contracts", "Contracts"], ["limits", "Limits"], ["security", "Security model"]]],
+  ["Protocol", [["settlement", "How settlement works"], ["circuit", "The circuit"], ["deweb", "On-chain site"], ["fees", "Fees"], ["contracts", "Contracts"], ["limits", "Limits"], ["security", "Security model"]]],
   ["Help", [["faq", "FAQ"]]],
 ];
 
@@ -141,6 +141,17 @@ winners: 1st bob, 2nd alice, 3rd carol</pre>
 <span class="c"># 0x9f = funded, deadline passed, quorum met, split valid,</span>
 <span class="c">#        not settled, has voted entries  -> 0x01 PAY_WINNERS</span></pre>
 
+<h2 id="deweb">On-chain site</h2>
+<p>TapeEarn is also stored on X Layer itself through TapeOut DeWEB, inside the container of circuit ${CONFIG.circuitAddress}. TapeKit reads it from the chain, checks every byte against the SHA-256 recorded on chain, and only then shows it. No server can change or take down that copy.</p>
+<table class="tbl">
+  <tr><th>Item</th><th>Value</th></tr>
+  <tr><td>Open it</td><td><a href="${CONFIG.dewebUrl}" target="_blank" rel="noopener">${CONFIG.dewebUrl}</a></td></tr>
+  <tr><td>On-chain name</td><td class="mono">${CONFIG.dewebName}</td></tr>
+  <tr><td>Container (ERC-6551 account of circuit #${CONFIG.circuitId})</td><td>${a(CONFIG.container)}</td></tr>
+  <tr><td>SiteRegistry</td><td>${a(CONFIG.siteRegistry)}</td></tr>
+</table>
+<p>If the regular website ever looks different from the on-chain copy, trust the on-chain copy. Only the holder of circuit #${CONFIG.circuitId} can publish to it.</p>
+
 <h2 id="fees">Fees</h2>
 <table class="tbl">
   <tr><th>Event</th><th>Fee</th></tr>
@@ -158,6 +169,7 @@ winners: 1st bob, 2nd alice, 3rd carol</pre>
   <tr><td>Circuit</td><td class="mono">#${CONFIG.circuitId} · ${CONFIG.circuitAddress}</td></tr>
   ${CONFIG.profiles ? `<tr><td>TapeEarn profiles</td><td>${a(CONFIG.profiles)}</td></tr>` : ""}
   <tr><td>Payout token (${CONFIG.tokenSymbol})</td><td>${a(CONFIG.token)}</td></tr>
+  <tr><td>Site container (DeWEB)</td><td>${a(CONFIG.container)}</td></tr>
   <tr><td>TapeOut factory</td><td>${a(CONFIG.factory)}</td></tr>
 </table>
 

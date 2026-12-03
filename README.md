@@ -6,6 +6,8 @@ Built for the OKX X Layer **TapeOut Accelerate** hackathon.
 
 **Live app:** https://tapeearn.onrender.com
 
+**On-chain copy (DeWEB / TapeKit):** https://1-2-474.tapekit.org (`tape://1.2.474.tape`), stored on X Layer in circuit #1's container and verified byte for byte by TapeKit.
+
 ## Submission values
 
 | Item | Value |
@@ -23,6 +25,8 @@ Built for the OKX X Layer **TapeOut Accelerate** hackathon.
 | TapeEarnEscrow | `0x9334D4ae1eF85cA558395e9332cC78201cA29c2b` |
 | TapeEarnProfiles | `0x46598F87C93fA1630C824DeEd55eC7E67D08a3A8` |
 | Payout token, USDT0 | `0x779Ded0c9e1022225f8E0630b35a9b54bE713736` |
+| Site container (DeWEB, circuit #1's ERC-6551 account) | `0x407703376462aE6F4B929B52406757325B69918e` |
+| DeWEB SiteRegistry | `0xd6EFb7adCc9c83dC4924Ad56f6a8E4e969b9ADB6` |
 | TapeOut factory | `0x1f09daefa827f02cbb40967cc91b259763760761` |
 
 Key transactions:
@@ -53,7 +57,8 @@ Humans judge quality. The system only enforces the process.
 | Own processor via the TapeOut factory | "TapeEarn" (TEARN), 100,000 transistor supply, created through the factory. |
 | Circuit #1 on X Layer | The release rules: 8 inputs, 3 outputs, 19 NAND gates. Evaluated with `eval()` inside every settlement. |
 | Netlist pinning | The escrow stores `keccak256(netlist)` = `0x7bbb2bec…e6e9a338` and refuses to settle if the circuit ever reports a different netlist. |
-| DeWEB / TapeKit | The single-file frontend is built for on-chain hosting in the circuit's container. |
+| DeWEB | The whole frontend (one self-contained 624 KB file, 26 chunks) is stored in circuit #1's container through SiteRegistry, published with `scripts/deweb-publish.mjs`. |
+| TapeKit | Serves the on-chain copy at `1-2-474.tapekit.org` under the name `1.2.474.tape`, checking every byte against its on-chain SHA-256. The hosted app links to it so anyone can verify the site is genuine. |
 
 ### Circuit 1.2.474
 
@@ -86,6 +91,7 @@ The website's circuit page does the same checks in the browser against the live 
 ## Repository layout
 
 ```
+scripts/   deweb-publish.mjs (publish web/dist to DeWEB and bind 1.2.474.tape; resumable, signs with your Foundry keystore)
 circuit/   build.mjs (NAND netlist builder and truth-table check), verify-onchain.mjs, netlist.json
 src/       TapeEarnEscrow.sol, TapeEarnProfiles.sol
 test/      unit tests (mock processor that executes the real netlist), fork tests against mainnet

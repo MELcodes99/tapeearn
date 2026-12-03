@@ -22,7 +22,7 @@ export function renderHome(view) {
           <a class="btn lg arrow" href="#/bounties">Browse bounties</a>
           <a class="btn lg ghost" href="#/create">Launch a bounty</a>
         </div>
-        <div class="hero-meta reveal d4"><span>No admin keys</span><span>Rules locked at funding</span><span>Paid in ${CONFIG.tokenSymbol}</span></div>
+        <div class="hero-meta reveal d4"><span>No admin keys</span><span>Rules locked at funding</span><span>Site stored on X Layer via DeWEB</span></div>
       </div>
 
       <div class="stage reveal d2" id="stage">
@@ -57,7 +57,7 @@ export function renderHome(view) {
       <div class="cell"><div class="label">Circuit gates</div><div class="v"><span id="st-gates">19</span> NAND</div></div>
       <div class="cell"><div class="label">Bounties</div><div class="v" id="st-b"><span class="skel">000</span></div></div>
       <div class="cell"><div class="label">In escrow · ${CONFIG.tokenSymbol}</div><div class="v" id="st-e"><span class="skel">0000.00</span></div></div>
-      <div class="cell"><div class="label">Members</div><div class="v" id="st-m"><span class="skel">000</span></div></div>
+      <div class="cell"><div class="label">On-chain copy</div><div class="v"><a href="${CONFIG.dewebUrl}" target="_blank" rel="noopener">${CONFIG.dewebName} ↗</a></div></div>
     </div>
   </section>
 
@@ -342,9 +342,8 @@ cast call ${CONFIG.processor} \\
   loadStats().then((s) => {
     countTo($("#st-b"), s.bounties, 0);
     countTo($("#st-e"), Number(fmtAmt(s.escrowed).replace(/,/g, "")), 2);
-    if (s.members == null) $("#st-m").textContent = "soon"; else countTo($("#st-m"), s.members, 0);
   }).catch(() => {
-    ["#st-b", "#st-e", "#st-m"].forEach((id) => { const el = $(id); if (el) el.innerHTML = `<span class="faint">offline</span>`; });
+    ["#st-b", "#st-e"].forEach((id) => { const el = $(id); if (el) el.innerHTML = `<span class="faint">offline</span>`; });
   });
 
   return () => { stop(); stopSim(); clearInterval(rankTimer); window.removeEventListener("te:block", onBlock); };

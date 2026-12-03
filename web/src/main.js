@@ -1,5 +1,5 @@
 import "./style.css";
-import { CONFIG, session, onSession, restore, disconnect, escrowR, reader, fmtAmt, short, addrUrl } from "./chain.js";
+import { CONFIG, ON_CHAIN_COPY, session, onSession, restore, disconnect, escrowR, reader, fmtAmt, short, addrUrl } from "./chain.js";
 import { esc, $, brandMark, avatar, walletPicker, modal, enhance } from "./ui.js";
 import { renderHome } from "./pages/home.js";
 import { renderBounties } from "./pages/bounties.js";
@@ -22,6 +22,7 @@ app.innerHTML = `
     <div class="wrap">
       <a href="#/" class="brand">${brandMark()}TapeEarn</a>
       <nav class="nav" id="nav">${NAV.map(([h, t]) => `<a href="${h}">${t}</a>`).join("")}</nav>
+      ${ON_CHAIN_COPY ? `<span class="netpill onchain" title="This page was read from X Layer and every byte checked by TapeKit">◆ Served from X Layer</span>` : ""}
       <span class="netpill" title="Latest X Layer block"><span class="pulse"></span>X Layer <b id="blk">connecting</b></span>
       <div id="acct"></div>
       <button class="btn ghost sm menu-btn" id="menu" aria-label="Menu">Menu</button>
@@ -54,12 +55,13 @@ app.innerHTML = `
           <a href="${addrUrl(CONFIG.escrow)}" target="_blank" rel="noopener">Escrow <span class="addr">${short(CONFIG.escrow)}</span></a>
           <a href="${addrUrl(CONFIG.processor)}" target="_blank" rel="noopener">Processor <span class="addr">${short(CONFIG.processor)}</span></a>
           <a href="#/circuit">Circuit ${CONFIG.circuitAddress}</a>
+          <a href="${CONFIG.dewebUrl}" target="_blank" rel="noopener">On-chain copy <span class="addr">${CONFIG.dewebName}</span></a>
           ${CONFIG.profiles ? `<a href="${addrUrl(CONFIG.profiles)}" target="_blank" rel="noopener">Profiles <span class="addr">${short(CONFIG.profiles)}</span></a>` : ""}
         </div>
       </div>
       <div class="base">
         <span>Built on TapeOut · X Layer mainnet · chain ${CONFIG.chainId}</span>
-        <span>No admin keys. Rules are fixed at funding.</span>
+        <span>${ON_CHAIN_COPY ? "You are viewing the copy stored on X Layer, verified byte for byte by TapeKit." : `Also served from X Layer: <a href="${CONFIG.dewebUrl}" style="display:inline;color:inherit;text-decoration:underline;text-underline-offset:3px">${CONFIG.dewebName}</a>`}</span>
       </div>
       <div class="wordmark" aria-hidden="true">TapeEarn</div>
     </div>
