@@ -1,5 +1,5 @@
 import { CONFIG, session, tokenR, escrowW, tokenW, sendTx, fmtAmt, toUnits, checksum, iface, bust } from "../chain.js";
-import { esc, $, $$, walletPicker, notifier, toastError, safeUrl, fmtDate } from "../ui.js";
+import { esc, $, $$, walletPicker, notifier, toastError, safeUrl, fmtDate, enhancePickers } from "../ui.js";
 
 const TEMPLATES = {
   wta: { name: "Winner takes all", note: "One slot, 100%", pcts: [100] },
@@ -163,6 +163,7 @@ export function renderCreate(view) {
     if (s.tpl === "equal") {
       extra.innerHTML = `<div class="field" style="max-width:200px"><span>Number of slots</span><select class="select" id="eqn">${Array.from({ length: 10 }, (_, i) => `<option ${i + 1 === Number(s.equalN) ? "selected" : ""}>${i + 1}</option>`).join("")}</select></div>`;
       $("#eqn").addEventListener("change", (e) => { s.equalN = Number(e.target.value); drawSlots(); drawSummary(); });
+      enhancePickers(extra);
     } else if (s.tpl === "custom") {
       extra.innerHTML = `<div style="display:flex;gap:8px"><button class="btn ghost sm" id="slot-add" type="button" ${s.custom.length >= 10 ? "disabled" : ""}>Add slot</button><button class="btn ghost sm" id="slot-rm" type="button" ${s.custom.length <= 1 ? "disabled" : ""}>Remove last</button></div>`;
       $("#slot-add").addEventListener("click", () => { s.custom.push(0); drawSlots(); drawSummary(); });
@@ -283,6 +284,7 @@ export function renderCreate(view) {
   });
 
   drawSlots(); drawQuorum(); drawSummary(); drawBalance();
+  enhancePickers(view);
   const onS = () => { drawSummary(); drawBalance(); };
   window.addEventListener("te:session", onS);
   return () => window.removeEventListener("te:session", onS);

@@ -177,3 +177,72 @@ export async function compressAvatar(file, maxBytes = 15500) {
   }
   throw new Error("Could not make that image small enough. Try a simpler picture.");
 }
+
+// ------------------------------------------------------------ pickers
+// Native <select> and date pickers do not open in some in-app wallet browsers,
+// so every select and datetime field gets a button that opens our own option sheet.
+// The native element stays as the source of truth and still fires change/input.
+
+function optionSheet(title, options, current, onPick) {
+  const list = options.map((o) => `<button type="button" class="pk-opt${o.value === current ? " on" : ""}" data-v="${esc(o.value)}"><span>${esc(o.label)}</span>${o.value === current ? "<b>✓</b>" : ""}</button>`).join("");
+  modal(`
+    <div class="panel-h"><span class="label">${esc(title)}</span><button class="icon-btn" data-close type="button">×</button></div>
+    <div class="pk-list">${list}</div>`, (root, close) => {
+    root.querySelector(".modal").classList.add("pk-modal");
+    const on = root.querySelector(".pk-opt.on"); if (on) on.scrollIntoView({ block: "center" });
+    root.querySelectorAll(".pk-opt").forEach((b) => b.addEventListener("click", () => { close(); onPick(b.dataset.v); }));
+  });
+}
+const fire = (el) => { el.dispatchEvent(new Event("input", { bubbles: true })); el.dispatchEvent(new Event("change", { bubbles: true })); };
+const fieldTitle = (el) => (el.closest(".field")?.querySelector("span")?.firstChild?.textContent || "Choose").trim();
+
+function upgradeSelect(sel) {
+  if (sel._pk) { sel._pk(); return; }
+  const btn = document.createElement("button");
+  btn.type = "button"; btn.className = "select pk-btn";
+  sel.classList.add("pk-native"); sel.tabIndex = -1; sel.after(btn);
+  const refresh = () => { const o = sel.options[sel.selectedIndex]; btn.textContent = o ? o.text : "Choose"; btn.disabled = sel.options.length === 0 || sel.disabled; };
+  btn.addEventListener("click", () => {
+    const opts = [...sel.options].map((o) => ({ value: o.value, label: o.text }));
+    optionSheet(fieldTitle(sel), opts, sel.value, (v) => { sel.value = v; refresh(); fire(sel); });
+  });
+  sel.addEventListener("change", refresh);
+  new MutationObserver(refresh).observe(sel, { childList: true, subtree: true, attributes: true });
+  sel._pk = refresh; refresh();
+}
+
+const pad = (n) => String(n).padStart(2, "0");
+const ymd = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+function upgradeDateTime(inp) {
+  if (inp._pk) { inp._pk(); return; }
+  const row = document.createElement("div"); row.className = "pk-dt";
+  row.innerHTML = `<button type="button" class="select pk-btn" data-p="d"></button><button type="button" class="select pk-btn mono" data-p="t"></button>`;
+  inp.classList.add("pk-native"); inp.tabIndex = -1; inp.after(row);
+  const [bd, bt] = row.querySelectorAll("button");
+  const parts = () => { const [d, t] = (inp.value || "").split("T"); return [d || ymd(new Date()), (t || "12:00").slice(0, 5)]; };
+  const refresh = () => {
+    const [d, t] = parts(); const dt = new Date(`${d}T${t}`);
+    bd.textContent = isNaN(dt) ? d : dt.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+    bt.textContent = t;
+  };
+  const set = (d, t) => { inp.value = `${d}T${t}`; refresh(); fire(inp); };
+  bd.addEventListener("click", () => {
+    const [cur, t] = parts(); const opts = []; const base = new Date(); base.setHours(12, 0, 0, 0);
+    for (let i = 0; i < 180; i++) { const x = new Date(base); x.setDate(base.getDate() + i); opts.push({ value: ymd(x), label: (i === 0 ? "Today · " : i === 1 ? "Tomorrow · " : "") + x.toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short", year: "numeric" }) }); }
+    if (!opts.some((o) => o.value === cur)) opts.unshift({ value: cur, label: cur });
+    optionSheet(fieldTitle(inp) + " · date", opts, cur, (v) => set(v, t));
+  });
+  bt.addEventListener("click", () => {
+    const [d, cur] = parts(); const opts = [];
+    for (let m = 0; m < 24 * 60; m += 30) { const v = `${pad(Math.floor(m / 60))}:${pad(m % 60)}`; opts.push({ value: v, label: v }); }
+    if (!opts.some((o) => o.value === cur)) opts.unshift({ value: cur, label: cur });
+    optionSheet(fieldTitle(inp) + " · time", opts, cur, (v) => set(d, v));
+  });
+  inp.addEventListener("change", refresh);
+  inp._pk = refresh; refresh();
+}
+
+export function enhancePickers(root = document) {
+  root.querySelectorAll("select.select").forEach(upgradeSelect);
+  root.querySelectorAll('input[type="datetime-local"]').forEach(upgradeDateTime);
+}
