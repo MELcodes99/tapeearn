@@ -90,7 +90,7 @@ const ERR_TEXT = {
   EmptyName: "Add a display name.",
 };
 
-const providers = CONFIG.rpcs.map((u) => new JsonRpcProvider(u, CONFIG.chainId, { staticNetwork: true }));
+const providers = CONFIG.rpcs.map((u) => new JsonRpcProvider(u, CONFIG.chainId, { staticNetwork: true, batchMaxCount: 1 }));
 export const reader = new FallbackProvider(providers.map((p, i) => ({ provider: p, priority: i + 1, stallTimeout: 2500 })), CONFIG.chainId, { quorum: 1 });
 
 export const escrowR = new Contract(CONFIG.escrow, ESCROW_ABI, reader);
@@ -297,6 +297,15 @@ export async function loadBounty(id, fresh = false) {
     b.phase = phaseOf(b);
     return b;
   });
+}
+
+// Public RPCs drop requests under load; retry a few times before giving up.
+export async function withRetry(fn, tries = 3) {
+  let err;
+  for (let i = 0; i < tries; i++) {
+    try { return await fn(); } catch (e) { err = e; await new Promise((r) => setTimeout(r, 600 * (i + 1))); }
+  }
+  throw err;
 }
 
 export async function loadAllBounties(fresh = false) {

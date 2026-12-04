@@ -1,4 +1,4 @@
-import { CONFIG, loadAllBounties, loadProfiles, fmtAmt } from "../chain.js";
+import { CONFIG, loadAllBounties, loadProfiles, fmtAmt, withRetry } from "../chain.js";
 import { esc, $, $$, rel, emptyBlock, displayName, avatar } from "../ui.js";
 
 const PHASE_LABEL = { open: "Open", judging: "Judging", expired: "Awaiting settlement", settled: "Settled" };
@@ -28,11 +28,12 @@ export async function renderBounties(view) {
   let all = [];
   let profiles = {};
   try {
-    all = await loadAllBounties();
+    all = await withRetry(() => loadAllBounties(true));
     profiles = await loadProfiles(all.map((b) => b.sponsor));
     $("#src").textContent = `${all.length} on chain · escrow ${CONFIG.escrow.slice(0, 8)}…`;
   } catch (e) {
-    $("#list").innerHTML = `<div class="err">Could not reach X Layer right now. Check your connection and refresh. (${esc(e.shortMessage || e.message)})</div>`;
+    $("#list").innerHTML = `<div class="err">Could not reach X Layer right now. The public RPC may be busy. <button class="btn ghost sm" id="retry" type="button" style="margin-left:8px">Try again</button></div>`;
+    $("#retry")?.addEventListener("click", () => renderBounties(view));
     $("#src").textContent = "Offline";
     return;
   }

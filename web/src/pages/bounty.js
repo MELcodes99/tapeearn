@@ -1,4 +1,4 @@
-import { CONFIG, INPUT_NAMES, OUTPUT_NAMES, OUTCOMES, session, loadBounty, loadProfiles, escrowR, escrowW, sendTx, fmtAmt, short, addrUrl, hashText, bust } from "../chain.js";
+import { CONFIG, INPUT_NAMES, OUTPUT_NAMES, OUTCOMES, session, loadBounty, loadProfiles, escrowR, escrowW, sendTx, fmtAmt, short, addrUrl, hashText, bust, withRetry } from "../chain.js";
 import { esc, $, $$, rel, fmtDate, avatar, displayName, safeUrl, notifier, toastError, walletPicker } from "../ui.js";
 
 const PLACE = (i) => ["1st", "2nd", "3rd"][i] || `${i + 1}th`;
@@ -17,7 +17,7 @@ export async function renderBounty(view, id) {
   let b, pf = {}, me = {}, ranking = [];
 
   const load = async (fresh = false) => {
-    b = await loadBounty(id, fresh);
+    b = await withRetry(() => loadBounty(id, fresh));
     pf = await loadProfiles([b.sponsor, ...b.judges, ...b.entries.map((e) => e.submitter)]);
     me = {};
     if (session.address) {
